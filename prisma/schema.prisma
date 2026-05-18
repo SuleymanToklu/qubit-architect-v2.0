@@ -1,0 +1,82 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/qubit_architect_v2/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Dataset {
+  id              String   @id @default(cuid())
+  name            String
+  cloudStoragePath String
+  isPublic        Boolean  @default(false)
+  rowCount        Int      @default(0)
+  columnCount     Int      @default(0)
+  columns         Json     @default("[]")
+  targetColumn    String?  
+  featureColumns  Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  experiments     Experiment[]
+}
+
+model Experiment {
+  id                    String   @id @default(cuid())
+  name                  String   @default("Untitled Experiment")
+  currentStep           Int      @default(1)
+  datasetId             String
+  dataset               Dataset  @relation(fields: [datasetId], references: [id])
+  
+  // Step 1: Preprocessing config
+  normalizationMethod   String?  
+  selectedFeatures      Json     @default("[]")
+  
+  // Step 2: Missing data config
+  missingDataStrategy   String?  
+  missingDataStats      Json?    
+  
+  // Step 3: Dimensionality reduction
+  reductionMethod       String?  
+  numComponents         Int?     
+  reductionResult       Json?    
+  
+  // Step 4: Circuit config
+  circuitTemplate       String?  
+  numQubits             Int?     @default(2)
+  numLayers             Int?     @default(1)
+  circuitConfig         Json?    
+  
+  // Step 5: Training config
+  selectedModels        Json     @default("[]")
+  trainingConfig        Json?    
+  
+  status                String   @default("draft")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  modelResults          ModelResult[]
+}
+
+model ModelResult {
+  id              String     @id @default(cuid())
+  experimentId    String
+  experiment      Experiment @relation(fields: [experimentId], references: [id])
+  modelType       String     
+  accuracy        Float?     
+  precision       Float?     
+  recall          Float?     
+  f1Score         Float?     
+  confusionMatrix Json?      
+  trainingHistory Json?      
+  parameters      Json?      
+  trainingTime    Float?     
+  status          String     @default("pending")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([experimentId])
+}
